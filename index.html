@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Pick up an egg, a strawberry, a wet glass, a cup of water and a steel bolt with a robot gripper. Switch between vision only and vision plus touch and watch what changes. An interactive explainer by Jim Santana AI.">
+  <meta property="og:title" content="Feel the grip: why robots need touch">
+  <meta property="og:description" content="A robot gripper tries to pick up fragile and slippery things. With vision only it guesses and crushes or drops them. With touch it feels pressure and slip and adjusts in real time.">
+  <meta property="og:image" content="share.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>Feel the grip: why robots need touch, an interactive simulation</title>
+  <style>
+    :root {
+      --bg-page: #09090b;
+      --bg-accent: #2563eb;
+      --bg-neutral: #1c1f2a;
+      --border: #3a3f4e;
+      --border-accent: #60a5fa;
+      --radius: 8px;
+      --surface-2: #14161e;
+      --text-accent: #f8fafc;
+      --text-primary: #f3f4f6;
+      --text-secondary: #9aa3b2;
+      --good: #4ade80;
+      --warn: #fbbf24;
+      --bad: #f87171;
+      --touch: #22d3ee;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.45;
+    }
+    .page { max-width: 480px; margin: 0 auto; padding: 18px 16px 40px; }
+    .page-title { font-size: 1.25rem; font-weight: 600; margin: 0 0 6px; }
+    .lede { color: var(--text-secondary); font-size: 14px; margin: 0 0 16px; }
+    button {
+      font: inherit; background: var(--bg-neutral); color: var(--text-primary);
+      border: 0.5px solid var(--border); border-radius: var(--radius); cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button:hover { border-color: var(--border-accent); }
+    button:disabled { opacity: .45; cursor: default; }
+    footer { margin-top: 28px; font-size: 12px; color: var(--text-secondary); }
+    footer a { color: var(--border-accent); }
+    .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+    .row{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+    .row button{font-size:13px;padding:6px 10px;min-height:36px}
+    .row button.on{background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)}
+    .row button.big{font-weight:600}
+    .seg{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:10px;border:0.5px solid var(--border);border-radius:10px;overflow:hidden}
+    .seg button{border:0;border-radius:0;padding:10px 8px;font-weight:600;font-size:14px;min-height:44px;background:var(--bg-neutral)}
+    .seg button.on.v{background:#7c2d12;color:#fff7ed}
+    .seg button.on.t{background:#0e7490;color:#ecfeff}
+    .lb{font-size:12px;color:var(--text-secondary);margin:14px 0 0}
+    .mc{background:var(--bg-neutral);border-radius:var(--radius);padding:10px 12px}
+    .mc p{margin:0}
+    .mc .k{font-size:12px;color:var(--text-secondary)}
+    .mc .v{font-size:16px;font-weight:500}
+    .bar{height:4px;border-radius:2px;background:#2a2f3d;margin-top:6px;overflow:hidden}
+    .bar i{display:block;height:100%;width:0;background:var(--good);transition:width .12s,background .2s}
+    .tally{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:4px 8px;font-size:13px;margin-top:6px;background:var(--bg-neutral);border-radius:var(--radius);padding:10px 12px;align-items:center}
+    .tally .h{font-size:11px;color:var(--text-secondary)}
+    .tally .n{font-weight:600;font-variant-numeric:tabular-nums}
+    .how{margin-top:16px;background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:12px 14px;font-size:14px;color:var(--text-secondary)}
+    .how p{margin:0 0 8px}
+    .how p:last-child{margin:0}
+    .how b{color:var(--text-primary);font-weight:500}
+  </style>
+</head>
+<body>
+  <main class="page">
+    <h1 class="page-title">Feel the grip: why robots need touch</h1>
+    <p class="lede">A robot gripper has to pick up things that crack, bruise, slip or spill. With vision only, it guesses how hard to squeeze from how an object looks. With touch, it feels pressure and slip and adjusts in real time. Try both.</p>
+    <h2 class="sr-only">Interactive robot gripper simulation comparing vision-only grasping with vision plus touch sensing, with a live pressure and slip readout and a tally of successes, crushes and drops.</h2>
+
+    <div id="wrap" style="position:relative;width:100%;aspect-ratio:380/430;border-radius:12px;overflow:hidden;background:#000">
+      <canvas id="cv" style="position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer"></canvas>
+      <div id="badge" style="position:absolute;left:10px;top:9px;font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px;background:#1c1f2acc;border:0.5px solid var(--border);pointer-events:none">Vision only</div>
+      <div id="hint" style="position:absolute;left:10px;bottom:8px;font-size:12px;color:#ffffffb0;pointer-events:none">Tap to grab · drag while it's holding to shake it</div>
+    </div>
+
+    <div class="seg" role="group" aria-label="Sensing mode">
+      <button id="mV" class="v on">Vision only</button>
+      <button id="mT" class="t">Vision + Touch</button>
+    </div>
+
+    <p class="lb">Pick an object</p>
+    <div class="row" id="objs" style="margin-top:6px"></div>
+
+    <p class="lb">Make it harder for the camera</p>
+    <div class="row" style="margin-top:6px">
+      <button id="dim">Lights dimmed</button>
+      <button id="hide">Object hidden</button>
+    </div>
+
+    <div class="row">
+      <button id="grab" class="big" style="flex:1">Grab it</button>
+      <button id="ten">Quick test ×10</button>
+      <button id="reset">Reset tally</button>
+    </div>
+
+    <div style="margin-top:12px;background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:12px 14px">
+      <p id="it" style="font-weight:500;font-size:15px;margin:0 0 4px"></p>
+      <p id="ib" style="font-size:14px;line-height:1.55;color:var(--text-secondary);margin:0"></p>
+    </div>
+
+    <p class="lb">Live grip readout</p>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px">
+      <div class="mc"><p class="k">Grip pressure</p><p class="v" id="m1">–</p><div class="bar"><i id="b1"></i></div></div>
+      <div class="mc"><p class="k">Needed to hold it</p><p class="v" id="m2">–</p><div class="bar"><i id="b2"></i></div></div>
+      <div class="mc"><p class="k">Crush limit</p><p class="v" id="m3">–</p><div class="bar"><i id="b3"></i></div></div>
+      <div class="mc"><p class="k">Slip</p><p class="v" id="m4">–</p><div class="bar"><i id="b4"></i></div></div>
+    </div>
+
+    <p class="lb">Tally</p>
+    <div class="tally">
+      <span class="h"></span><span class="h">Success</span><span class="h">Crushed</span><span class="h">Dropped</span>
+      <span>Vision only</span><span class="n" id="vS">0</span><span class="n" id="vC">0</span><span class="n" id="vD">0</span>
+      <span>Vision + Touch</span><span class="n" id="tS">0</span><span class="n" id="tC">0</span><span class="n" id="tD">0</span>
+    </div>
+
+    <div class="how">
+      <p><b>Vision only.</b> The camera sees the object and the robot picks a squeeze from what it looks like. But looks can mislead: a wet glass looks like a dry one, and a ripe strawberry looks firm. Once the fingers close, the hand blocks the view, so the robot can't tell it is crushing or slipping until it is too late.</p>
+      <p><b>Vision + Touch.</b> Pressure pads on the fingertips (the colored dots) feel how hard they press and sense the tiny sideways drag that means "this is starting to slide." The gripper starts gently and tightens only as much as needed, the way your fingers do without you thinking about it.</p>
+      <p><b>Try this.</b> Pick the wet glass in vision only, then with touch. Dim the lights or hide the object and watch vision's guesses get worse while touch keeps working. While it's holding something, drag on the picture to shake it.</p>
+      <p style="font-size:12px">A simplified teaching model, not an engineering tool. Forces are rough, illustrative values. Real robot hands use many more sensors and far more complex control, and they still fail more often than this.</p>
+    </div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const cv=$('cv'),wrap=$('wrap'),ctx=cv.getContext('2d');
+const W=380,H=430,TABLE=262,CX=190,G=9.81,UNIT=0.002; // 1 logical unit ≈ 2 mm
+// ---------- objects (forces in newtons; illustrative) ----------
+const OBJ={
+  egg:{name:'Egg',w:44,h:58,mass:0.06,mu:0.5,crush:3.0,soft:0.10,guess:2.6,
+       v:'looks smooth and hard',crushTxt:'cracked',dropTxt:'fell and broke'},
+  berry:{name:'Strawberry',w:40,h:46,mass:0.02,mu:0.6,crush:0.9,soft:0.35,guess:1.15,
+       v:'looks firm and bright red',crushTxt:'squashed',dropTxt:'fell and bruised'},
+  glass:{name:'Wet glass',w:54,h:82,mass:0.25,mu:0.15,crush:40,soft:0,guess:5.2,
+       v:'looks like an ordinary dry glass',crushTxt:'cracked',dropTxt:'slid out and shattered'},
+  cup:{name:'Paper cup of water',w:50,h:70,mass:0.24,mu:0.45,crush:4.6,soft:0.22,guess:3.5,slosh:1,
+       v:'looks like a sturdy cup',crushTxt:'crumpled and spilled',dropTxt:'slipped and spilled'},
+  bolt:{name:'Steel bolt',w:30,h:72,mass:0.15,mu:0.35,crush:Infinity,soft:0,guess:4.0,
+       v:'looks heavy and solid',crushTxt:'',dropTxt:'slipped and hit the table'}
+};
+const KEYS=['egg','berry','glass','cup','bolt'];
+// ---------- seeded random ----------
+let seed=12345;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+function gauss(){let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+// ---------- state ----------
+const S={obj:'egg',touch:false,dim:false,hide:false,tr:null,hist:[],
+  tally:{v:{s:0,c:0,d:0},t:{s:0,c:0,d:0}},msg:null,drag:null,dragT:0,flash:0,last:null};
+// ---------- trial physics ----------
+function newTrial(objKey,touch,dim,hide){
+  const o=OBJ[objKey];const sig=hide?0.55:dim?0.6:0.25;
+  const base=hide?3.0:o.guess;
+  const vguess=base*Math.exp(gauss()*sig);
+  return{o,key:objKey,touch,dim,hide,phase:'descend',t:0,pt:0,
+    gx:CX,gy:0,          // gripper offset (x) and lift height (units, up positive)
+    vx:0,vy:0,ax:0,ay:0, // gripper velocity/accel (units/s, units/s^2)
+    grip:0,cmd:touch?0.35:vguess,vguess,need:0,slip:0,slipV:0,slosh:0,sloshV:0,
+    reacted:false,slipSeen:0,firstSlip:null,peak:0,delayBuf:[],
+    open:1,result:null,fallY:0,fallV:0,squish:0,auto:true,shakeDone:false,holdT:0,manualT:0}
+}
+const T_DESC=0.7,T_CLOSE=0.45,T_LIFT=0.9,T_HOLD=1.7,T_LOWER=0.8,T_REL=0.45,LIFT=95;
+function ease(u){u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)}
+function stepTrial(tr,dt,ext){ // ext: {x,y} target from drag, or null
+  tr.t+=dt;tr.pt+=dt;const o=tr.o;
+  const px=tr.gx,py=tr.gy;
+  // ---- gripper kinematics by phase ----
+  if(tr.phase==='descend'){tr.open=1;if(tr.pt>=T_DESC){tr.phase='close';tr.pt=0}}
+  else if(tr.phase==='close'){
+    tr.open=Math.max(0,1-tr.pt/0.18);
+    if(tr.open<=0){ // in contact: ramp grip toward command
+      const rate=tr.touch?6:12;
+      tr.grip+=(Math.min(tr.cmd,tr.touch?tr.cmd:tr.vguess)-tr.grip)*Math.min(1,dt*rate);
+    }
+    if(tr.pt>=T_CLOSE){tr.phase='lift';tr.pt=0}
+  }
+  else if(tr.phase==='lift'){tr.gy=LIFT*ease(tr.pt/T_LIFT);if(tr.pt>=T_LIFT){tr.phase='hold';tr.pt=0}}
+  else if(tr.phase==='hold'){
+    if(ext){tr.auto=false;tr.manualT=0;
+      tr.gx+= (Math.max(70,Math.min(310,ext.x))-tr.gx)*Math.min(1,dt*18);
+      tr.gy+= (Math.max(30,Math.min(185,ext.y))-tr.gy)*Math.min(1,dt*18);}
+    else if(tr.auto){ // automatic test carry: a brisk sideways shake
+      const u=tr.pt/T_HOLD;tr.gx=CX+Math.sin(u*Math.PI*2)*46*Math.sin(Math.PI*Math.min(1,u*1.1));
+      tr.gy=LIFT+Math.sin(u*Math.PI*4)*6;
+    } else {tr.manualT+=dt;tr.gx+=(CX-tr.gx)*Math.min(1,dt*3);tr.gy+=(LIFT-tr.gy)*Math.min(1,dt*3)}
+    const done=tr.auto?tr.pt>=T_HOLD:(tr.manualT>0.9);
+    if(done&&!ext){tr.phase='return';tr.pt=0;tr.rx=tr.gx;tr.ry=tr.gy}
+  }
+  else if(tr.phase==='return'){const u=ease(tr.pt/0.5);tr.gx=tr.rx+(CX-tr.rx)*u;tr.gy=tr.ry+(LIFT-tr.ry)*u;if(tr.pt>=0.5){tr.phase='lower';tr.pt=0}}
+  else if(tr.phase==='lower'){tr.gy=LIFT*(1-ease(tr.pt/T_LOWER));if(tr.pt>=T_LOWER){tr.phase='release';tr.pt=0;if(!tr.result)tr.result='s'}}
+  else if(tr.phase==='release'){tr.open=Math.min(1,tr.pt/0.25);tr.grip*=Math.max(0,1-dt*14);if(tr.pt>=T_REL){tr.phase='rise';tr.pt=0}}
+  else if(tr.phase==='rise'||tr.phase==='abort'){tr.open=1;tr.grip=0;tr.gy+=(150-tr.gy)*Math.min(1,dt*4);tr.gx+=(CX-tr.gx)*Math.min(1,dt*4);if(tr.pt>=0.7){tr.phase='done'}}
+  // ---- accelerations (smoothed) ----
+  const vx=(tr.gx-px)/dt,vy=(tr.gy-py)/dt;
+  const axr=(vx-tr.vx)/dt,ayr=(vy-tr.vy)/dt;tr.vx=vx;tr.vy=vy;
+  const k=Math.min(1,dt*30);tr.ax+=(Math.max(-14000,Math.min(14000,axr))-tr.ax)*k;tr.ay+=(Math.max(-14000,Math.min(14000,ayr))-tr.ay)*k;
+  // ---- object load and slip (only while carried) ----
+  const carried=(tr.phase==='lift'||tr.phase==='hold'||tr.phase==='return'||tr.phase==='lower')&&!tr.result;
+  if(o.slosh){tr.sloshV+=(-60*tr.slosh-2.2*tr.sloshV-tr.ax*UNIT*1.2)*dt;tr.slosh+=tr.sloshV*dt}
+  if(carried||tr.phase==='close'){
+    const axm=tr.ax*UNIT,aym=tr.ay*UNIT;
+    let load=o.mass*Math.hypot(G+(carried?aym:0),carried?axm:0);
+    if(o.slosh)load+=o.mass*Math.min(6,Math.abs(tr.slosh)*1.6+Math.abs(tr.sloshV)*0.12);
+    tr.need=carried?load/(2*o.mu):o.mass*G/(2*o.mu);
+  }
+  if(carried){
+    // touch controller: feels shear and micro-slip, tightens just enough, never near the crush limit
+    tr.delayBuf.push(tr.need);if(tr.delayBuf.length>4)tr.delayBuf.shift();
+    const felt=tr.delayBuf[0];
+    if(tr.touch){
+      const cap=Math.min(o.crush*0.8,60);const target=Math.min(cap,felt*1.3+0.05);
+      const d=target-tr.grip;tr.grip+=d>0?Math.min(d,(tr.slipV>0?70:35)*dt):Math.max(d,-2.5*dt);
+    } else if(!tr.reacted&&tr.slip>7&&!tr.dim&&!tr.hide){ // camera finally notices the slide
+      tr.slipSeen+=dt;if(tr.slipSeen>0.16){tr.reacted=true;tr.vguess*=1.55}
+    }
+    if(!tr.touch)tr.grip+=(tr.vguess-tr.grip)*Math.min(1,dt*10);
+    const deficit=tr.need-tr.grip;
+    tr.slipV=deficit>0?140*deficit/Math.max(tr.need,0.01):0;
+    if(tr.slipV>0&&tr.firstSlip===null)tr.firstSlip=tr.grip;
+    tr.slip+=tr.slipV*dt;
+    if(tr.slip>22&&!tr.result){tr.result='d';tr.phase='abort';tr.pt=0;tr.fallStartY=objY(tr);tr.fallV=0;tr.fallX=tr.gx}
+  } else if(tr.phase!=='close')tr.slipV=0;
+  tr.peak=Math.max(tr.peak,tr.grip);
+  // crush check
+  if(o.soft>=0&&tr.grip>o.crush&&!tr.result){tr.result='c';tr.phase='abort';tr.pt=0;tr.crushX=tr.gx;tr.crushY=objY(tr);tr.grip=0}
+  // falling object after a drop
+  if(tr.result==='d'){tr.fallV+=G/UNIT*dt*0.55;tr.fallY+=tr.fallV*dt;const floorY=TABLE-o.h/2;if(tr.fallStartY+tr.fallY>=floorY){tr.fallY=floorY-tr.fallStartY;tr.fallV=0;tr.landed=true}}
+  tr.squish=(o.soft&&tr.grip>0&&!tr.result)?Math.min(1,tr.grip/o.crush)*o.soft:0;
+  return tr;
+}
+function objY(tr){return TABLE-tr.o.h/2-tr.gy+Math.min(tr.slip,30)} // object center y while held
+function runHeadless(objKey,touch,dim,hide){const tr=newTrial(objKey,touch,dim,hide);let n=0;while(tr.phase!=='done'&&n<4000){stepTrial(tr,1/240,null);n++}return tr}
+// ---------- drawing ----------
+let dpr=1,scale=1;
+function resize(){const r=wrap.getBoundingClientRect();dpr=Math.min(window.devicePixelRatio||1,2.5);
+  scale=r.width*dpr/W;cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.width*dpr*H/W);if(typeof render==='function'&&S.time!==undefined)render();}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function heat(v){v=Math.max(0,Math.min(1,v));const st=[[30,58,138],[8,145,178],[34,197,94],[234,179,8],[249,115,22],[220,38,38]];
+  const f=v*(st.length-1),i=Math.min(st.length-2,Math.floor(f)),u=f-i,a=st[i],b=st[i+1];
+  return `rgb(${a[0]+(b[0]-a[0])*u|0},${a[1]+(b[1]-a[1])*u|0},${a[2]+(b[2]-a[2])*u|0})`}
+function drawBg(){
+  const g=ctx.createLinearGradient(0,0,0,TABLE);g.addColorStop(0,'#0b1220');g.addColorStop(1,'#141b2b');ctx.fillStyle=g;ctx.fillRect(0,0,W,TABLE);
+  ctx.strokeStyle='#ffffff08';ctx.lineWidth=1;for(let x=0;x<W;x+=19){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,TABLE);ctx.stroke()}
+  for(let y=0;y<TABLE;y+=19){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+  const t=ctx.createLinearGradient(0,TABLE,0,H);t.addColorStop(0,'#2b2f3a');t.addColorStop(0.08,'#1d2029');t.addColorStop(1,'#111318');ctx.fillStyle=t;ctx.fillRect(0,TABLE,W,H-TABLE);
+  ctx.fillStyle='#ffffff14';ctx.fillRect(0,TABLE,W,1.5);
+}
+function drawEgg(x,y,o,sq,broken){
+  const w=o.w*(1-sq*0.5),h=o.h*(1+sq*0.15);
+  if(broken){ctx.fillStyle='#fde68a';ctx.beginPath();ctx.ellipse(x,TABLE-3,40,6,0,0,7);ctx.fill();ctx.fillStyle='#f59e0b';ctx.beginPath();ctx.ellipse(x+4,TABLE-4,11,4.5,0,0,7);ctx.fill();
+    ctx.fillStyle='#f5ead7';ctx.beginPath();ctx.moveTo(x-24,TABLE-2);ctx.lineTo(x-14,TABLE-20);ctx.lineTo(x-8,TABLE-10);ctx.lineTo(x-2,TABLE-22);ctx.lineTo(x+2,TABLE-2);ctx.fill();
+    ctx.beginPath();ctx.moveTo(x+12,TABLE-2);ctx.lineTo(x+18,TABLE-16);ctx.lineTo(x+24,TABLE-9);ctx.lineTo(x+30,TABLE-2);ctx.fill();return}
+  const g=ctx.createRadialGradient(x-w*0.2,y-h*0.25,3,x,y,h*0.7);g.addColorStop(0,'#fffaf0');g.addColorStop(0.6,'#efe2c8');g.addColorStop(1,'#bfa98a');
+  ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y+2,w/2,h/2,0,0,7);ctx.fill();
+}
+function drawBerry(x,y,o,sq,broken){
+  const w=o.w*(1+sq*0.25),h=o.h*(1-sq*0.25);
+  if(broken){ctx.fillStyle='#7f1d1d';ctx.beginPath();ctx.ellipse(x,TABLE-6,28,9,0,0,7);ctx.fill();ctx.fillStyle='#b91c1c';ctx.beginPath();ctx.ellipse(x-3,TABLE-9,19,7,0,0,7);ctx.fill();
+    ctx.fillStyle='#be123c88';for(let i=0;i<5;i++){ctx.beginPath();ctx.arc(x-30+i*15,TABLE-1,3,0,7);ctx.fill()}ctx.fillStyle='#16a34a';ctx.beginPath();ctx.ellipse(x+14,TABLE-14,9,4,0.4,0,7);ctx.fill();return}
+  const g=ctx.createRadialGradient(x-8,y-8,2,x,y,h*0.8);g.addColorStop(0,'#fb7185');g.addColorStop(0.5,'#dc2626');g.addColorStop(1,'#7f1d1d');
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x,y+h/2);ctx.bezierCurveTo(x-w*0.65,y+h*0.05,x-w*0.62,y-h*0.48,x,y-h*0.42);ctx.bezierCurveTo(x+w*0.62,y-h*0.48,x+w*0.65,y+h*0.05,x,y+h/2);ctx.fill();
+  if(sq>0.2){ctx.fillStyle=`rgba(80,10,20,${(sq-0.2)*1.5})`;ctx.beginPath();ctx.ellipse(x-w*0.36,y-2,5,9,0,0,7);ctx.ellipse(x+w*0.36,y-2,5,9,0,0,7);ctx.fill()}
+  ctx.fillStyle='#fde68a';for(let i=0;i<14;i++){const a=i*2.4,r=(i%4+1)/5;ctx.beginPath();ctx.ellipse(x+Math.cos(a)*w*0.33*r,y+Math.sin(a)*h*0.3*r+3,1.1,1.6,0,0,7);ctx.fill()}
+  ctx.fillStyle='#16a34a';for(let i=-2;i<=2;i++){ctx.beginPath();ctx.ellipse(x+i*6,y-h*0.42,7,3,i*0.5,0,7);ctx.fill()}
+}
+function drawGlass(x,y,o,sq,broken){
+  if(broken){ctx.fillStyle='#93c5fd33';ctx.beginPath();ctx.ellipse(x,TABLE-2,46,5,0,0,7);ctx.fill();ctx.strokeStyle='#dbeafe';ctx.lineWidth=1.3;
+    const sh=[[-34,-3,-26,-14,-20,-2],[-12,-2,-6,-18,2,-2],[8,-2,16,-11,22,-2],[26,-2,34,-8,40,-2],[-44,-2,-40,-7,-36,-2]];
+    sh.forEach(s=>{ctx.beginPath();ctx.moveTo(x+s[0],TABLE+s[1]);ctx.lineTo(x+s[2],TABLE+s[3]);ctx.lineTo(x+s[4],TABLE+s[5]);ctx.closePath();ctx.fillStyle='#dbeafe33';ctx.fill();ctx.stroke()});return}
+  const tw=o.w/2,bw=o.w/2-6,h=o.h;const top=y-h/2,bot=y+h/2;
+  ctx.fillStyle='#bfdbfe18';ctx.beginPath();ctx.moveTo(x-tw,top);ctx.lineTo(x+tw,top);ctx.lineTo(x+bw,bot);ctx.lineTo(x-bw,bot);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#60a5fa40';ctx.beginPath();ctx.moveTo(x-tw+3,top+h*0.45);ctx.lineTo(x+tw-3,top+h*0.45);ctx.lineTo(x+bw-2,bot-3);ctx.lineTo(x-bw+2,bot-3);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#e0f2fe';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(x-tw,top);ctx.lineTo(x-bw,bot);ctx.lineTo(x+bw,bot);ctx.lineTo(x+tw,top);ctx.stroke();
+  ctx.beginPath();ctx.ellipse(x,top,tw,3.5,0,0,7);ctx.stroke();ctx.fillStyle='#e0f2fe55';ctx.fillRect(x-bw+1,bot-5,bw*2-2,4);
+  ctx.strokeStyle='#ffffff70';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(x-tw+7,top+8);ctx.lineTo(x-bw+6,bot-12);ctx.stroke();
+  ctx.fillStyle='#e0f2fecc';[[-.6,.1],[.55,-.2],[.3,.35],[-.25,-.3],[.7,.5],[-.7,.55],[0,.15]].forEach(d=>{ctx.beginPath();ctx.ellipse(x+d[0]*tw,y+d[1]*h,1.6,2.6,0,0,7);ctx.fill()});
+}
+function drawCup(x,y,o,sq,broken,tr){
+  const tw=o.w/2+4,bw=o.w/2-5,h=o.h,top=y-h/2,bot=y+h/2;
+  if(broken){ctx.fillStyle='#3b82f655';ctx.beginPath();ctx.ellipse(x+8,TABLE-2,62,7,0,0,7);ctx.fill();
+    ctx.save();ctx.translate(x-6,TABLE-14);ctx.rotate(tr&&tr.result==='d'?1.45:0);ctx.fillStyle='#f1f5f9';ctx.beginPath();ctx.moveTo(-tw+10,-18);ctx.lineTo(tw-10,-14);ctx.lineTo(bw-2,16);ctx.lineTo(-bw+4,14);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#0ea5e9';ctx.fillRect(-bw+3,-2,bw*2-6,5);ctx.restore();return}
+  const pinch=sq*14;
+  ctx.fillStyle='#f8fafc';ctx.beginPath();ctx.moveTo(x-tw,top);ctx.lineTo(x+tw,top);ctx.quadraticCurveTo(x+tw-pinch*1.6,y,x+bw,bot);ctx.lineTo(x-bw,bot);ctx.quadraticCurveTo(x-tw+pinch*1.6,y,x-tw,top);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#0ea5e9';ctx.fillRect(x-tw+3+pinch*0.5,y+6,(tw-3-pinch*0.5)*2,7);
+  ctx.fillStyle='#cbd5e1';ctx.beginPath();ctx.ellipse(x,top,tw,4,0,0,7);ctx.fill();
+  const lev=(tr?tr.slosh:0)*10;ctx.fillStyle='#38bdf8';ctx.beginPath();ctx.ellipse(x,top+1,tw-3,3,Math.max(-0.2,Math.min(0.2,lev*0.02)),0,7);ctx.fill();
+  if(sq>0.12){ctx.fillStyle='#38bdf8';for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(x-tw-2-i*3,top+4+i*9,1.8,0,7);ctx.arc(x+tw+2+i*3,top+6+i*8,1.8,0,7);ctx.fill()}}
+}
+function drawBolt(x,y,o,sq,broken,tr){
+  if(tr&&tr.result==='d'&&tr.landed){ctx.save();ctx.translate(x,TABLE-9);ctx.rotate(Math.PI/2);drawBoltShape(0,0,o);ctx.restore();return}
+  drawBoltShape(x,y,o);
+}
+function drawBoltShape(x,y,o){const h=o.h,top=y-h/2;
+  const g=ctx.createLinearGradient(x-15,0,x+15,0);g.addColorStop(0,'#475569');g.addColorStop(0.45,'#e2e8f0');g.addColorStop(1,'#334155');
+  ctx.fillStyle=g;rr(x-9,top+14,18,h-14,2);ctx.fill();
+  ctx.strokeStyle='#1e293b';ctx.lineWidth=1;for(let yy=top+20;yy<top+h-2;yy+=4){ctx.beginPath();ctx.moveTo(x-9,yy);ctx.lineTo(x+9,yy+2);ctx.stroke()}
+  ctx.fillStyle=g;rr(x-15,top,30,15,2);ctx.fill();ctx.strokeStyle='#0f172a';ctx.beginPath();ctx.moveTo(x-5,top);ctx.lineTo(x-5,top+15);ctx.moveTo(x+5,top);ctx.lineTo(x+5,top+15);ctx.stroke()}
+const DRAW={egg:drawEgg,berry:drawBerry,glass:drawGlass,cup:drawCup,bolt:drawBolt};
+function drawGripper(tr,o,gx,palmY,open,grip,touch){
+  const gap=o.w/2+(open*26)+5;const fl=74,fw=15;
+  // arm and camera
+  ctx.fillStyle='#334155';ctx.fillRect(gx-6,-5,12,palmY+5);
+  const pw=gap+fw+6;ctx.fillStyle='#475569';rr(gx-pw,palmY-12,pw*2,16,5);ctx.fill();ctx.fillStyle='#334155';rr(gx-pw+4,palmY-8,pw*2-8,4,2);ctx.fill();
+  ctx.fillStyle='#1e293b';rr(gx-12,palmY-34,24,15,4);ctx.fill();
+  const lit=!(S.dim||S.hide);ctx.fillStyle=lit?'#60a5fa':'#334155';ctx.beginPath();ctx.arc(gx,palmY-26.5,4.2,0,7);ctx.fill();
+  // fingers
+  for(const s of [-1,1]){
+    const fx=gx+s*gap+(s<0?-fw:0);
+    const fg=ctx.createLinearGradient(fx,0,fx+fw,0);fg.addColorStop(0,'#64748b');fg.addColorStop(0.5,'#94a3b8');fg.addColorStop(1,'#475569');
+    ctx.fillStyle=fg;rr(fx,palmY-4,fw,fl,5);ctx.fill();
+    // pad with taxels on the inner side
+    const padX=s<0?fx+fw-5:fx,padY=palmY+24,padH=40;
+    ctx.fillStyle='#0f172a';rr(padX,padY,5,padH,2);ctx.fill();
+    for(let i=0;i<7;i++){
+      const yy=padY+3+i*5.5;let v=0;
+      if(touch&&grip>0){const c=(i-3)/3.2;v=Math.min(1,grip/Math.max(1.2,o.crush===Infinity?12:o.crush)*1.1)*(1-c*c*0.5);if(tr&&tr.slipV>0)v=Math.min(1,v+0.25*Math.abs(Math.sin(S.time*60+i)))}
+      ctx.fillStyle=touch?(grip>0?heat(v):'#155e75'):'#1f2937';
+      ctx.beginPath();ctx.arc(padX+2.5,yy,1.9,0,7);ctx.fill();
+    }
+  }
+}
+function drawGraph(){
+  const x0=12,y0=TABLE+30,w=W-24,h=H-y0-28;
+  ctx.fillStyle='#0b0f17cc';rr(x0,y0,w,h,8);ctx.fill();
+  ctx.font='600 9.5px system-ui,sans-serif';ctx.fillStyle='#9aa3b2';ctx.fillText('GRIP FORCE OVER TIME',x0+8,y0+13);
+  const o=OBJ[S.obj];const hist=S.hist;
+  let maxF=4;hist.forEach(p=>{maxF=Math.max(maxF,p.g*1.15,p.n*1.15)});if(o.crush<20)maxF=Math.max(maxF,o.crush*1.15);maxF=Math.min(maxF,60);
+  const Y=v=>y0+h-8-(v/maxF)*(h-26),N=240,X=i=>x0+8+(i/(N-1))*(w-16);
+  if(o.crush!==Infinity&&o.crush<maxF){ctx.strokeStyle='#f87171aa';ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(x0+8,Y(o.crush));ctx.lineTo(x0+w-8,Y(o.crush));ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#f87171';ctx.fillText('crush limit',x0+w-62,Y(o.crush)-3)}
+  const off=N-hist.length;
+  ctx.lineWidth=1.6;ctx.strokeStyle='#fbbf24';ctx.setLineDash([3,3]);ctx.beginPath();hist.forEach((p,i)=>{const xx=X(i+off),yy=Y(p.n);i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy)});ctx.stroke();ctx.setLineDash([]);
+  ctx.lineWidth=2.2;ctx.strokeStyle=S.touch?'#22d3ee':'#fb923c';ctx.beginPath();hist.forEach((p,i)=>{const xx=X(i+off),yy=Y(p.g);i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy)});ctx.stroke();
+  // slip marks
+  ctx.fillStyle='#f87171';hist.forEach((p,i)=>{if(p.s)ctx.fillRect(X(i+off)-0.6,y0+h-6,1.4,3)});
+  ctx.font='9.5px system-ui,sans-serif';ctx.fillStyle=S.touch?'#22d3ee':'#fb923c';ctx.fillText('— grip',x0+150,y0+13);ctx.fillStyle='#fbbf24';ctx.fillText('- - needed to hold',x0+192,y0+13);
+  ctx.fillStyle='#f87171';ctx.fillText('▮ slip',x0+w-40,y0+13);
+}
+function render(){
+  ctx.setTransform(scale,0,0,scale,0,0);drawBg();
+  const tr=S.tr,o=OBJ[S.obj];
+  // camera field of view
+  const gx=tr?tr.gx:CX;const objCY=TABLE-o.h/2;
+  let palmY,oy,ox=CX,open=1,grip=0,sq=0,broken=false;
+  if(!tr){palmY=objCY-40-130;oy=objCY}
+  else{
+    const restPalm=objCY-40;
+    if(tr.phase==='descend'){palmY=restPalm-130*(1-ease(tr.pt/T_DESC))}else palmY=restPalm-tr.gy;
+    if(tr.result==='c'){broken=true}
+    open=tr.open;grip=tr.grip;sq=tr.squish;
+    if(tr.result==='d'){oy=tr.fallStartY+tr.fallY;ox=tr.fallX;if(tr.landed&&o!==OBJ.bolt)broken=true}
+    else if(tr.result==='c'){oy=objCY;ox=tr.crushX}
+    else{oy=(tr.phase==='descend'||tr.phase==='close'||tr.phase==='release'||tr.phase==='rise'||tr.phase==='done'||tr.phase==='abort')?objCY-(tr.phase==='close'?0:0):TABLE-o.h/2-tr.gy+Math.min(tr.slip,30);ox=(tr.phase==='release'||tr.phase==='rise'||tr.phase==='done')?CX:tr.gx}
+  }
+  const lit=!(S.dim||S.hide);
+  ctx.fillStyle=lit?'rgba(96,165,250,0.07)':'rgba(96,165,250,0.02)';ctx.beginPath();ctx.moveTo(gx,palmY-26);ctx.lineTo(gx-95,TABLE);ctx.lineTo(gx+95,TABLE);ctx.closePath();ctx.fill();
+  // shadow
+  ctx.fillStyle='#00000066';ctx.beginPath();ctx.ellipse(ox,TABLE+2,o.w*0.6,4,0,0,7);ctx.fill();
+  DRAW[S.obj](ox,oy,o,sq,broken,tr);
+  if(tr&&tr.result==='c'&&o===OBJ.berry)0;
+  drawGripper(tr,o,gx,palmY,open,(tr&&!tr.result)?grip:0,S.touch);
+  // hidden: cardboard screen in front of the object, as the camera sees it
+  if(S.hide){ctx.fillStyle='rgba(120,84,52,0.62)';rr(CX-78,TABLE-112,156,112,4);ctx.fill();ctx.strokeStyle='#a16207';ctx.lineWidth=1;ctx.stroke();
+    ctx.fillStyle='#fde68acc';ctx.font='600 10px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText('HIDDEN FROM THE CAMERA',CX,TABLE-96);ctx.textAlign='left'}
+  if(S.dim){const g=ctx.createRadialGradient(CX,TABLE-50,20,CX,TABLE-50,260);g.addColorStop(0,'rgba(2,6,23,0.55)');g.addColorStop(1,'rgba(2,6,23,0.88)');ctx.fillStyle=g;ctx.fillRect(0,0,W,TABLE+1)}
+  // result stamp
+  if(tr&&tr.result&&tr.result!=='s'||tr&&tr.result==='s'&&(tr.phase==='release'||tr.phase==='rise'||tr.phase==='done')){
+    const r=tr.result,txt=r==='s'?'Success':r==='c'?(o.crushTxt.charAt(0).toUpperCase()+o.crushTxt.slice(1)):'Dropped';
+    ctx.font='700 17px system-ui,sans-serif';const tw=ctx.measureText(txt).width+26;
+    ctx.fillStyle=r==='s'?'#14532dee':'#7f1d1dee';rr(W-tw-12,34,tw,30,8);ctx.fill();ctx.fillStyle=r==='s'?'#bbf7d0':'#fecaca';ctx.fillText(txt,W-tw+1,55)}
+  drawGraph();
+}
+// ---------- UI ----------
+function fmt(v){return v>=10?v.toFixed(0)+' N':v.toFixed(1)+' N'}
+function setBar(el,frac,col){el.style.width=Math.round(Math.max(0,Math.min(1,frac))*100)+'%';el.style.background=col}
+function showMetrics(){
+  const o=OBJ[S.obj],tr=S.tr;const g=tr&&!tr.result?tr.grip:0,n=tr?tr.need:o.mass*G/(2*o.mu);
+  const scaleF=o.crush===Infinity?Math.max(12,n*2.5):o.crush;
+  $('m1').textContent=fmt(g);setBar($('b1'),g/scaleF,o.crush!==Infinity&&g>o.crush*0.85?'var(--bad)':g>=n?'var(--good)':'var(--warn)');
+  $('m2').textContent=fmt(n)+(S.touch?'':' (robot can’t tell)');setBar($('b2'),n/scaleF,'var(--warn)');
+  $('m3').textContent=o.crush===Infinity?'Won’t crush':fmt(o.crush);setBar($('b3'),o.crush===Infinity?0:1,'var(--bad)');
+  const sl=tr?tr.slipV>0:false;const felt=S.touch?(sl?'Slipping, tightening':'Steady'):(sl?'Slipping (unfelt)':'Unknown to robot');
+  $('m4').textContent=tr&&tr.result==='d'?'Dropped':(tr?felt:'–');setBar($('b4'),tr?Math.min(1,tr.slip/22):0,sl||(tr&&tr.result==='d')?'var(--bad)':'var(--good)');
+}
+function showTally(){const t=S.tally;['v','t'].forEach(m=>{$(m+'S').textContent=t[m].s;$(m+'C').textContent=t[m].c;$(m+'D').textContent=t[m].d})}
+function setInfo(){
+  const o=OBJ[S.obj],tr=S.tr;let t,b;
+  if(tr&&tr.result&&(tr.result!=='s'||tr.phase==='rise'||tr.phase==='done'||tr.phase==='release')){
+    const vg=tr.touch?'':`Vision guessed ${fmt(tr.vguessOrig)} because it ${S.hide?'could not see the object at all and used a generic squeeze':S.dim?'could barely see in the dim light':o.v}. `;
+    if(tr.result==='s'){t='Picked up and set down safely';
+      b=tr.touch?`Touch started with a light grip, felt the ${o.name.toLowerCase()} begin to slide${tr.firstSlip!==null?` at ${fmt(tr.firstSlip)}`:''}, and tightened to about ${fmt(tr.peak)}, well under its ${o.crush===Infinity?'(very high) limit':'crush limit of '+fmt(o.crush)}. It did that without needing to see.`:vg+`This time the guess landed between "too loose" and "too tight." Run it again and see how often that happens.`}
+    else if(tr.result==='c'){t=`${o.name}: ${o.crushTxt}`;b=tr.touch?'Touch should normally prevent this.':vg+`That is more than its ${fmt(o.crush)} limit. The robot had no way to feel it giving way.`}
+    else{t=`${o.name}: ${o.dropTxt}`;b=tr.touch?`Even touch has limits: shaking this hard asked for more grip than the gripper would safely apply.`:vg+`It needed about ${fmt(tr.needMax)} to hold on while moving. Vision can't see slipperiness or sloshing water${tr.reacted?', and by the time the camera noticed the slide and squeezed harder, it was too late':''}.`}
+  } else if(tr){t=tr.touch?'Feeling its way':'Grip chosen by eye';b=tr.touch?'The fingertip pads report pressure and slip many times a second. Watch the blue grip line rise only as high as needed.':`Vision picked ${fmt(tr.vguessOrig)} from how the ${o.name.toLowerCase()} ${S.hide?'might look (it is hidden)':S.dim?'looks in the dark':o.v.replace('looks ','looks: ')}. Once the fingers close, the camera can't see what happens at the contact.`}
+  else{t=`${o.name}${S.touch?' · Vision + Touch':' · Vision only'}`;b=S.touch?'Tap the picture or press "Grab it." The gripper will close gently and adjust its squeeze by feel.':`Tap the picture or press "Grab it." The robot will choose a squeeze based on what the ${o.name.toLowerCase()} looks like.`}
+  $('it').textContent=t;$('ib').textContent=b;
+  $('badge').textContent=(S.touch?'Vision + Touch':'Vision only')+(S.dim?' · lights dimmed':'')+(S.hide?' · object hidden':'');
+  $('badge').style.borderColor=S.touch?'#22d3ee':'#fb923c';
+  $('mV').classList.toggle('on',!S.touch);$('mT').classList.toggle('on',S.touch);
+  $('dim').classList.toggle('on',S.dim);$('hide').classList.toggle('on',S.hide);
+  document.querySelectorAll('#objs button').forEach(bb=>bb.classList.toggle('on',bb.dataset.k===S.obj));
+  const busy=tr&&tr.phase!=='done';$('grab').textContent=busy?'Holding…':'Grab it';$('grab').disabled=!!busy;
+}
+function record(tr){const m=tr.touch?'t':'v';S.tally[m][tr.result==='s'?'s':tr.result]++;showTally()}
+function grab(){if(S.tr&&S.tr.phase!=='done')return;S.tr=newTrial(S.obj,S.touch,S.dim,S.hide);S.tr.vguessOrig=S.tr.vguess;S.tr.needMax=0;S.tr.recorded=false;S.hist=[];setInfo()}
+function quick(){const res={s:0,c:0,d:0};for(let i=0;i<10;i++){const tr=runHeadless(S.obj,S.touch,S.dim,S.hide);res[tr.result]++;S.tally[S.touch?'t':'v'][tr.result]++}
+  showTally();S.tr=null;S.hist=[];
+  $('it').textContent=`10 quick tries: ${res.s} success, ${res.c} crushed, ${res.d} dropped`;
+  $('ib').textContent=S.touch?'With touch, the gripper adjusts each grasp by feel, so results barely change with lighting or hiding the object.':'Each try, vision makes a slightly different guess from appearance. Some are too loose, some too tight. Now switch to Vision + Touch and run it again.';}
+KEYS.forEach(k=>{const b=document.createElement('button');b.textContent=OBJ[k].name;b.dataset.k=k;b.onclick=()=>{if(S.tr&&S.tr.phase!=='done')return;S.obj=k;S.tr=null;S.hist=[];setInfo();showMetrics()};$('objs').appendChild(b)});
+$('mV').onclick=()=>{if(S.tr&&S.tr.phase!=='done')return;S.touch=false;S.tr=null;S.hist=[];setInfo();showMetrics()};
+$('mT').onclick=()=>{if(S.tr&&S.tr.phase!=='done')return;S.touch=true;S.tr=null;S.hist=[];setInfo();showMetrics()};
+$('dim').onclick=()=>{if(S.tr&&S.tr.phase!=='done')return;S.dim=!S.dim;S.tr=null;setInfo()};
+$('hide').onclick=()=>{if(S.tr&&S.tr.phase!=='done')return;S.hide=!S.hide;S.tr=null;setInfo()};
+$('grab').onclick=grab;$('ten').onclick=()=>{if(S.tr&&S.tr.phase!=='done')return;quick()};
+$('reset').onclick=()=>{S.tally={v:{s:0,c:0,d:0},t:{s:0,c:0,d:0}};showTally()};
+function toLogical(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
+cv.addEventListener('pointerdown',e=>{const p=toLogical(e);
+  if(S.tr&&S.tr.phase==='hold'){S.drag=p;cv.setPointerCapture(e.pointerId)}
+  else if(!S.tr||S.tr.phase==='done')grab()});
+cv.addEventListener('pointermove',e=>{if(S.drag)S.drag=toLogical(e)});
+const up=()=>{S.drag=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+// ---------- main loop ----------
+S.time=0;let acc=0;
+function step(dt){S.time+=dt;const tr=S.tr;
+  if(tr&&tr.phase!=='done'){
+    const o=OBJ[S.obj];const objCY=TABLE-o.h/2;
+    const ext=S.drag&&tr.phase==='hold'?{x:S.drag.x,y:(objCY-40)-S.drag.y+40}:null;
+    acc+=dt;let n=0;while(acc>=1/240&&n<40){stepTrial(tr,1/240,ext);acc-=1/240;n++;tr.needMax=Math.max(tr.needMax,tr.need)}
+    S.hist.push({g:tr.result?0:tr.grip,n:tr.result?0:tr.need,s:tr.slipV>0&&!tr.result});if(S.hist.length>240)S.hist.shift();
+    if(tr.result&&!tr.recorded&&(tr.result!=='s'||tr.phase==='release')){tr.recorded=true;record(tr)}
+    if(tr.phase==='done'||tr.result||S.fc%8===0)setInfo();
+  }
+  S.fc=(S.fc||0)+1;render();if(S.fc%3===0)showMetrics();
+}
+window.SIM={S,step,grab,quick,OBJ,runHeadless,setInfo,showMetrics,
+  set(o){Object.assign(S,o);S.tr=null;S.hist=[];setInfo();showMetrics()},reseed(v){seed=v>>>0},manual:/[?&]manual=1/.test(location.search)};
+resize();setInfo();showMetrics();showTally();
+window.addEventListener('resize',resize);
+if(!window.SIM.manual){let prev=performance.now();
+  (function loop(now){const dt=Math.min(0.05,(now-prev)/1000);prev=now;step(dt);requestAnimationFrame(loop)})(prev)}
+else step(0.016);
+})();
+</script>
+    <footer>Interactive simulation by <b>Jim Santana AI</b> · Read the article on <a href="https://jimsantana1.substack.com">jimsantana1.substack.com</a> · Watch on YouTube and Spotify: Jim Santana AI</footer>
+  </main>
+</body>
+</html>
